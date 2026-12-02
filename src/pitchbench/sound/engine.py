@@ -193,7 +193,7 @@ def _render_instrument(
             "and ensure libfluidsynth is present on your system."
         )
 
-    sf2 = config.SF2_PATH
+    sf2 = config.ensure_sf2()
     program = config.GM_PROGRAMS_V1.get(instrument)
     if program is None:
         raise ValueError(f"Unknown instrument {instrument!r}. "

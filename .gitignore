@@ -3,7 +3,6 @@ __pycache__/
 data/analysis/
 data/generated/
 data/soundfonts/*
-!data/soundfonts/FluidR3_GM.sf2
 logs/
 .env
 .venv
