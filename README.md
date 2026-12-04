@@ -68,24 +68,15 @@ Skip this step when evaluating an existing Parquet dataset.
 | macOS | `brew install fluid-synth` |
 | Windows | `choco install fluidsynth` or download from [fluidsynth.org](https://www.fluidsynth.org) |
 
-A GM soundfont is also required. Place any `.sf2` or `.sf3` in `data/soundfonts/` — no further configuration needed.
+A GM soundfont is also required. PitchBench uses FluidR3_GM (148 MB), which is not stored in git: the first time an instrument is rendered, it is downloaded from the [`soundfont-fluidr3-gm` release](https://github.com/vaclisinc/PitchBench/releases/tag/soundfont-fluidr3-gm) into `~/.cache/pitchbench/` (or `$XDG_CACHE_HOME/pitchbench/`) and checked against its SHA-256. To fetch it ahead of time:
 
-**Linux / WSL:**
 ```bash
-sudo apt install fluid-soundfont-gm
-mkdir -p data/soundfonts
-cp /usr/share/sounds/sf2/FluidR3_GM.sf2 data/soundfonts/
+python -c "from pitchbench import config; print(config.ensure_sf2())"
 ```
 
-**macOS / cross-platform:**
-```bash
-curl -L "http://ftp.debian.org/debian/pool/main/f/fluid-soundfont/fluid-soundfont-gm_3.1-5.3_all.deb" \
-     -o /tmp/fluid.deb
-cd /tmp && ar x fluid.deb && tar xf data.tar.* ./usr/share/sounds/sf2/FluidR3_GM.sf2
-mkdir -p data/soundfonts && cp /tmp/usr/share/sounds/sf2/FluidR3_GM.sf2 data/soundfonts/
-```
+To use another soundfont, place any `.sf2` or `.sf3` in `data/soundfonts/` or set `PITCHBENCH_SF2`.
 
-SF2 resolution order: `PITCHBENCH_SF2` env var → `data/soundfonts/` → `/usr/share/sounds/sf2/FluidR3_GM.sf2`.
+SF2 resolution order: `PITCHBENCH_SF2` env var → `data/soundfonts/` → `~/.cache/pitchbench/FluidR3_GM.sf2` → `/usr/share/sounds/sf2/FluidR3_GM.sf2` → download into the cache.
 
 ### 2. Install PitchBench
 
@@ -360,6 +351,7 @@ Set `PITCHBENCH_ROOT` to override the project root for `data/` and `results/`.
 |----------|---------|---------|
 | `PITCHBENCH_ROOT` | `.` | Project root (data/, results/) |
 | `PITCHBENCH_SF2` | auto-discovered | GM soundfont path override |
+| `XDG_CACHE_HOME` | `~/.cache` | Where the downloaded soundfont is cached |
 | `PITCHBENCH_LOCAL_URL` | `http://localhost:8001` | Default local model server |
 | `OPENROUTER_KEY` | — | OpenRouter API key |
 | `PITCHBENCH_CONCURRENCY_OPENROUTER` | `20` | Max parallel OpenRouter calls |

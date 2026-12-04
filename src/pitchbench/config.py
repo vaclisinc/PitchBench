@@ -28,6 +28,15 @@ RELEASE_DUR  = 0.5
 FADE_OUT     = 0.05
 TARGET_PEAK  = 0.9
 
+# The GM soundfont used for every paper stimulus. It is not stored in git;
+# ensure_sf2() fetches it from the GitHub release on first use.
+SF2_URL = ("https://github.com/vaclisinc/PitchBench/releases/download/"
+           "soundfont-fluidr3-gm/FluidR3_GM.sf2")
+SF2_SHA256 = "74594e8f4250680adf590507a306655a299935343583256f3b722c48a1bc1cb0"
+SF2_CACHE = (Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+             / "pitchbench" / "FluidR3_GM.sf2")
+_SYSTEM_SF2 = Path("/usr/share/sounds/sf2/FluidR3_GM.sf2")
+
 def _resolve_sf2() -> str:
     if val := os.environ.get("PITCHBENCH_SF2"):
         print(f"Local soundfont: env override? {val}")
@@ -38,10 +47,53 @@ def _resolve_sf2() -> str:
         if found:
             print("Local soundfont: found in data/soundfonts")
             return str(found[0])
-    print("Local soundfont: using default /usr/share/sounds/sf2/FluidR3_GM.sf2")
-    return "/usr/share/sounds/sf2/FluidR3_GM.sf2"
+    if SF2_CACHE.is_file():
+        print(f"Local soundfont: cached at {SF2_CACHE}")
+        return str(SF2_CACHE)
+    if _SYSTEM_SF2.is_file():
+        print(f"Local soundfont: using system {_SYSTEM_SF2}")
+        return str(_SYSTEM_SF2)
+    print(f"Local soundfont: not found, will download to {SF2_CACHE} on first use")
+    return str(SF2_CACHE)
 
 SF2_PATH: str = _resolve_sf2()
+
+
+def ensure_sf2() -> str:
+    """Return SF2_PATH, downloading the default soundfont into the cache if needed."""
+    path = Path(SF2_PATH)
+    if path.is_file():
+        return SF2_PATH
+    if path != SF2_CACHE:
+        raise FileNotFoundError(f"SoundFont not found: {path}")
+    _download_sf2(SF2_URL, SF2_CACHE, SF2_SHA256)
+    return SF2_PATH
+
+
+def _download_sf2(url: str, dest: Path, sha256: str) -> None:
+    import hashlib
+    import requests
+    from tqdm import tqdm
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + ".part")
+    digest = hashlib.sha256()
+    try:
+        with requests.get(url, stream=True, timeout=60) as r:
+            r.raise_for_status()
+            total = int(r.headers.get("content-length", 0)) or None
+            with open(tmp, "wb") as f, tqdm(total=total, unit="B", unit_scale=True,
+                                             desc=f"Downloading {dest.name}") as bar:
+                for chunk in r.iter_content(chunk_size=1 << 20):
+                    f.write(chunk)
+                    digest.update(chunk)
+                    bar.update(len(chunk))
+        if digest.hexdigest() != sha256:
+            raise RuntimeError(f"SHA-256 mismatch for {url}: "
+                               f"got {digest.hexdigest()}, expected {sha256}")
+        tmp.replace(dest)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 # ── Sources (engine-level catalogues) ─────────────────────────────────────────
 GM_PROGRAMS_V1: dict[str, int] = {
